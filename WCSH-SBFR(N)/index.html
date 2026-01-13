@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WCSH SBFR Reporting System</title>
+    <link rel="icon" type="image/png" href="assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="assets/images/favicon.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #fff 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom Scrollbar for Form Pages */
+        .custom-scrollbar {
+            position: fixed;
+            left: 10px;
+            top: 120px;
+            width: 10px;
+            height: calc(100vh - 240px);
+            background: rgba(224, 224, 224, 0.5);
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .page.has-form.active .custom-scrollbar {
+            display: block;
+        }
+
+        .scrollbar-thumb {
+            position: absolute;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(180deg, #ff6f00, #ff8f00);
+            border-radius: 10px;
+            cursor: grab;
+            box-shadow: 0 2px 8px rgba(255, 111, 0, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .scrollbar-thumb:hover {
+            width: 14px;
+            left: -2px;
+            box-shadow: 0 4px 12px rgba(255, 111, 0, 0.6);
+        }
+
+        .scrollbar-thumb:active {
+            cursor: grabbing;
+            background: linear-gradient(180deg, #ff8f00, #ffa726);
+        }
+
+        header {
+            background: linear-gradient(135deg, #ff6f00 0%, #ff8f00 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(255, 111, 0, 0.3);
+            position: relative;
+        }
+
+        .nav-back {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+
+        .nav-forward {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+
+        .arrow-btn {
+            background: linear-gradient(145deg, rgba(255,255,255,0.3), rgba(255,255,255,0.1));
+            border: 2px solid rgba(255,255,255,0.5);
+            color: white;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .arrow-btn:hover {
+            background: linear-gradient(145deg, rgba(255,255,255,0.5), rgba(255,255,255,0.3));
+            transform: scale(1.15);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .arrow-btn:active {
+            transform: scale(0.95);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            font-weight: 300;
+            letter-spacing: 1px;
+            opacity: 0.95;
+        }
+
+        .logo-container {
+            margin: 40px auto;
+            width: 180px;
+            height: 180px;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .logo {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border: 3px solid #1976d2;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 40px rgba(25, 118, 210, 0.4);
+            position: relative;
+            overflow: hidden;
+            padding: 8px;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .logo::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 50px 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-button {
+            background: linear-gradient(145deg, #1976d2, #2196f3);
+            color: white;
+            border: none;
+            padding: 25px 45px;
+            font-size: 1.3em;
+            font-weight: 600;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(33, 150, 243, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            min-width: 220px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-button.dashboard-btn {
+            background: linear-gradient(145deg, #7b1fa2, #9c27b0);
+            box-shadow: 0 8px 25px rgba(156, 39, 176, 0.4);
+        }
+
+        .nav-button.dashboard-btn:hover {
+            box-shadow: 0 12px 35px rgba(156, 39, 176, 0.6);
+        }
+
+        .button-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .button-icon::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.3), transparent);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .nav-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-button:hover::before {
+            left: 100%;
+        }
+
+        .nav-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 35px rgba(33, 150, 243, 0.6);
+        }
+
+        .nav-button:hover .button-icon {
+            transform: rotateY(360deg) scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-button:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .content {
+            flex: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            width: 100%;
+        }
+
+        .description-box {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            margin: 30px auto;
+            max-width: 900px;
+            border-left: 5px solid #ff6f00;
+        }
+
+        .description-box h2 {
+            color: #ff6f00;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .description-box p {
+            color: #555;
+            line-height: 1.8;
+            font-size: 1.1em;
+        }
+
+        .form-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            margin: 30px auto;
+            max-width: 100%;
+            width: 100%;
+            border-top: 5px solid #1976d2;
+        }
+
+        .form-container h2 {
+            color: #1976d2;
+            margin-bottom: 20px;
+            font-size: 2em;
+            text-align: center;
+        }
+
+        .form-description {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            color: #1565c0;
+            font-size: 1.05em;
+            line-height: 1.6;
+        }
+
+        .form-embed {
+            background: #f9f9f9;
+            padding: 0;
+            border-radius: 15px;
+            text-align: center;
+            min-height: 800px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .form-embed iframe {
+            width: 100%;
+            min-height: 1200px;
+            border: none;
+            border-radius: 15px;
+        }
+
+        .home-button {
+            background: linear-gradient(145deg, #ff6f00, #ff8f00);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 111, 0, 0.4);
+            transition: all 0.3s ease;
+            display: block;
+            margin: 40px auto 20px;
+        }
+
+        .home-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 111, 0, 0.6);
+        }
+
+        footer {
+            background: linear-gradient(135deg, #ff6f00 0%, #ff8f00 100%);
+            color: white;
+            text-align: center;
+            padding: 25px 20px;
+            margin-top: auto;
+            box-shadow: 0 -4px 20px rgba(255, 111, 0, 0.3);
+        }
+
+        .footer-content {
+            font-size: 1em;
+            margin-bottom: 8px;
+        }
+
+        .footer-slogan {
+            font-size: 0.95em;
+            opacity: 0.9;
+            font-style: italic;
+            font-weight: 300;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            .subtitle { font-size: 0.95em; }
+            .logo-container { width: 140px; height: 140px; }
+            .nav-button { padding: 20px 35px; font-size: 1.1em; min-width: 180px; }
+            .button-container { gap: 20px; }
+            .form-container { 
+                padding: 20px 10px;
+                margin: 20px 10px;
+                border-radius: 15px;
+            }
+            .form-container h2 { font-size: 1.6em; }
+            .form-description { 
+                padding: 15px;
+                font-size: 1em;
+            }
+            .form-embed {
+                padding: 0;
+                border-radius: 10px;
+                min-height: 1000px;
+            }
+            .form-embed iframe {
+                min-height: 1400px;
+            }
+            .content {
+                padding: 20px 10px;
+            }
+            .nav-back {
+                left: 10px;
+            }
+            .nav-forward {
+                right: 10px;
+            }
+            .arrow-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 1.1em;
+            }
+            .custom-scrollbar {
+                width: 12px;
+                left: 5px;
+            }
+            .scrollbar-thumb {
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Scrollbar (appears on form pages) -->
+    <div class="custom-scrollbar" id="customScrollbar">
+        <div class="scrollbar-thumb" id="scrollbarThumb"></div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div id="home" class="page active">
+        <header>
+            <h1>WCSH SBFR REPORTING FORM</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="logo-container">
+                <div class="logo">
+                    <img src="assets/images/logo.png" alt="WCSH Hospital Logo">
+                </div>
+            </div>
+
+            <div class="button-container">
+                <button class="nav-button dashboard-btn" onclick="window.location.href='dashboard.html'">
+                    <div class="button-icon">📊</div>
+                    DAILY DASHBOARD
+                </button>
+                <button class="nav-button" onclick="showPage('admin')">
+                    <div class="button-icon">👔</div>
+                    ADMIN
+                </button>
+                <button class="nav-button" onclick="showPage('clinical')">
+                    <div class="button-icon">⚕️</div>
+                    CLINICAL
+                </button>
+                <button class="nav-button" onclick="showPage('nonclinical')">
+                    <div class="button-icon">🔧</div>
+                    NON-CLINICAL
+                </button>
+            </div>
+
+            <div class="description-box">
+                <h2>System Bottleneck Focused Reform (SBFR)</h2>
+                <p>
+                    SBFR is a quality improvement initiative aimed at identifying and resolving operational bottlenecks in healthcare delivery. Through structured nighttime assessments across administrative, clinical, and non-clinical areas, it enables multidisciplinary teams to improve processes, enhance patient care, and ensure continuous monitoring and sustainable operational improvements.
+                </p>
+            </div>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- ADMIN PAGE -->
+    <div id="admin" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('home')" title="Back to Home">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('clinical')" title="Next: Clinical">►</button>
+            </div>
+            <h1>ADMIN TEAM REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>ADMIN</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Admin team supervises overall hospital practices during nighttime evaluations and serves as the primary point of consultation for both Clinical and Non-Clinical teams. They handle administrative issues, coordinate inter-team responses, and ensure smooth operational flow across all hospital departments.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdyhl0-p9KNDp6ca03tw96wXyMM3rKD5lcFbUzPZJy99K6Eaw/viewform?embedded=true" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- CLINICAL MAIN PAGE (HUB) -->
+    <div id="clinical" class="page">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('home')" title="Back to Home">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('clinical-departments')" title="Next: Clinical Departments">►</button>
+            </div>
+            <h1>CLINICAL TEAM</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>CLINICAL</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Clinical team supervises overall clinical practices during nighttime evaluations, ensuring patient safety, quality of care, and adherence to clinical protocols. This team coordinates with specialized departments to address clinical challenges and can request support from the Admin team for administrative matters.
+                </div>
+
+                <div class="button-container">
+                    <button class="nav-button" onclick="showPage('clinical-departments')">
+                        <div class="button-icon">🏥</div>
+                        CLINICAL DEPARTMENTS
+                    </button>
+                    <button class="nav-button" onclick="showPage('pharmacy')">
+                        <div class="button-icon">💊</div>
+                        PHARMACY
+                    </button>
+                    <button class="nav-button" onclick="showPage('laboratory')">
+                        <div class="button-icon">🔬</div>
+                        LABORATORY
+                    </button>
+                    <button class="nav-button" onclick="showPage('radiology')">
+                        <div class="button-icon">📡</div>
+                        RADIOLOGY
+                    </button>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- CLINICAL DEPARTMENTS PAGE -->
+    <div id="clinical-departments" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('clinical')" title="Back to Clinical Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('pharmacy')" title="Next: Pharmacy">►</button>
+            </div>
+            <h1>CLINICAL DEPARTMENTS REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>CLINICAL DEPARTMENTS</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> Clinical departments oversee direct patient care services including inpatient wards, outpatient clinics, emergency services, and specialized medical units. They monitor clinical workflows, patient outcomes, and departmental compliance with quality standards during nighttime operations.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfTBIjqEU3BzzJ0JEGyXoviIKO6_DKTLhPYr6L1g7bF2kwg3Q/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- PHARMACY HUB PAGE -->
+    <div id="pharmacy" class="page">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('clinical')" title="Back to Clinical Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('clinical-pharmacy')" title="Next: Clinical Pharmacy">►</button>
+            </div>
+            <h1>PHARMACY SERVICES</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>PHARMACY</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Pharmacy services ensure safe medication management, proper drug storage, timely dispensing, and adherence to pharmaceutical protocols. The department is divided into Clinical Pharmacy and Dispensary units, each monitoring specific aspects of pharmaceutical care quality during nighttime operations.
+                </div>
+
+                <div class="button-container">
+                    <button class="nav-button" onclick="showPage('clinical-pharmacy')">
+                        <div class="button-icon">💊</div>
+                        CLINICAL PHARMACY
+                    </button>
+                    <button class="nav-button" onclick="showPage('dispensary')">
+                        <div class="button-icon">🏪</div>
+                        DISPENSARY
+                    </button>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- CLINICAL PHARMACY PAGE -->
+    <div id="clinical-pharmacy" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('pharmacy')" title="Back to Pharmacy Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('dispensary')" title="Next: Dispensary">►</button>
+            </div>
+            <h1>CLINICAL PHARMACY REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>CLINICAL PHARMACY</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> Clinical Pharmacy focuses on medication therapy management, drug interaction monitoring, pharmaceutical care planning, and clinical consultations with medical teams. They ensure optimal medication use, monitor adverse drug reactions, and provide evidence-based pharmaceutical interventions during nighttime operations.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfL1Ztik-H8gZg0f5n7wRvW7oFc8_CKXWWWaMgXYVm7KI1u8g/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- DISPENSARY PAGE -->
+    <div id="dispensary" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('pharmacy')" title="Back to Pharmacy Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('laboratory')" title="Next: Laboratory">►</button>
+            </div>
+            <h1>DISPENSARY REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>DISPENSARY</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Dispensary unit manages medication dispensing operations, inventory control, prescription verification, drug storage conditions, and patient counseling. They ensure accurate medication distribution, proper labeling, stock availability, and compliance with pharmaceutical dispensing standards during nighttime operations.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdznoWC3Phzb0VLjNFbtuKJuxPXIjsmF1dhvhKCOaOseDfmaA/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- LABORATORY PAGE -->
+    <div id="laboratory" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('clinical')" title="Back to Clinical Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('radiology')" title="Next: Radiology">►</button>
+            </div>
+            <h1>LABORATORY REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>LABORATORY</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Laboratory department oversees diagnostic testing services, specimen processing, quality control, and timely result delivery. They ensure proper equipment functioning, reagent availability, and compliance with laboratory safety and quality standards during nighttime operations.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdy6P2FtlTRqqqjqB5muKfcbr05y0CUKp1moAQzCcGOlCoizw/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- RADIOLOGY PAGE -->
+    <div id="radiology" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('clinical')" title="Back to Clinical Hub">◄</button>
+            </div>
+            <div class="nav-forward">
+                <button class="arrow-btn" onclick="showPage('nonclinical')" title="Next: Non-Clinical">►</button>
+            </div>         
+            <h1>RADIOLOGY REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+        
+        <div class="content">
+            <div class="form-container">
+                <h2>RADIOLOGY</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Radiology department supervises imaging services including X-ray, ultrasound, CT, and other diagnostic imaging modalities. They monitor equipment functionality, image quality, report turnaround times, and adherence to radiation safety protocols during nighttime operations.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSdjkImOvdshUtBYDeNUPmDq7OTV4QZ1BU3xjbnpcwshRhwOzw/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- NON-CLINICAL PAGE -->
+    <div id="nonclinical" class="page has-form">
+        <header>
+            <div class="nav-back">
+                <button class="arrow-btn" onclick="showPage('home')" title="Back to Home">◄</button>
+            </div>
+            <h1>NON-CLINICAL TEAM REPORTING</h1>
+            <p class="subtitle">WCSH CLINICAL GOVERNANCE AND QUALITY IMPROVEMENT DIRECTORATE</p>
+        </header>
+
+        <div class="content">
+            <div class="form-container">
+                <h2>NON-CLINICAL</h2>
+                <div class="form-description">
+                    <strong>Role & Responsibilities:</strong> The Non-Clinical team supervises the non-clinical aspects of hospital operations during nighttime evaluations, including support services, facilities, logistics, and environmental safety. They can request assistance from the Admin team when administrative intervention is needed to resolve operational challenges.
+                </div>
+                <div class="form-embed">
+                    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfX-wUhuFjbVkDLn7ZwwieHjkYsdrw5T1jpIrHLLvfBVWzPIg/viewform" frameborder="0" marginheight="0" marginwidth="0">Loading…</iframe>
+                </div>
+            </div>
+
+            <button class="home-button" onclick="showPage('home')">🏠 GO TO HOMEPAGE</button>
+        </div>
+
+        <footer>
+            <div class="footer-content">© 2026 WCSH CGQID</div>
+            <div class="footer-slogan">"Excellence Through Continuous Quality Improvement"</div>
+        </footer>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        function showPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+            initScrollbar();
+        }
+
+        // Custom Scrollbar Functionality
+        let isDragging = false;
+        let startY = 0;
+        let startScrollTop = 0;
+
+        function initScrollbar() {
+            const scrollbar = document.getElementById('customScrollbar');
+            const thumb = document.getElementById('scrollbarThumb');
+            
+            if (!scrollbar || !thumb) return;
+
+            updateScrollbar();
+            window.addEventListener('scroll', updateScrollbar);
+            window.addEventListener('resize', updateScrollbar);
+        }
+
+        function updateScrollbar() {
+            const thumb = document.getElementById('scrollbarThumb');
+            const scrollbar = document.getElementById('customScrollbar');
+            
+            if (!thumb || !scrollbar) return;
+
+            const windowHeight = window.innerHeight;
+            const documentHeight = document.documentElement.scrollHeight;
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            
+            const scrollbarHeight = scrollbar.offsetHeight;
+            const thumbHeight = Math.max(60, (windowHeight / documentHeight) * scrollbarHeight);
+            const maxThumbTop = scrollbarHeight - thumbHeight;
+            const thumbTop = (scrollTop / (documentHeight - windowHeight)) * maxThumbTop;
+            
+            thumb.style.height = thumbHeight + 'px';
+            thumb.style.top = thumbTop + 'px';
+        }
+
+        document.getElementById('scrollbarThumb').addEventListener('mousedown', function(e) {
+            isDragging = true;
+            startY = e.clientY;
+            startScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+            
+            const scrollbar = document.getElementById('customScrollbar');
+            const thumb = document.getElementById('scrollbarThumb');
+            
+            const deltaY = e.clientY - startY;
+            const scrollbarHeight = scrollbar.offsetHeight;
+            const thumbHeight = thumb.offsetHeight;
+            const maxThumbTop = scrollbarHeight - thumbHeight;
+            
+            const documentHeight = document.documentElement.scrollHeight;
+            const windowHeight = window.innerHeight;
+            const maxScroll = documentHeight - windowHeight;
+            
+            const scrollAmount = (deltaY / maxThumbTop) * maxScroll;
+            window.scrollTo(0, startScrollTop + scrollAmount);
+        });
+
+        document.addEventListener('mouseup', function() {
+            isDragging = false;
+        });
+
+        // Touch support for mobile
+        document.getElementById('scrollbarThumb').addEventListener('touchstart', function(e) {
+            isDragging = true;
+            startY = e.touches[0].clientY;
+            startScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            e.preventDefault();
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            if (!isDragging) return;
+            
+            const scrollbar = document.getElementById('customScrollbar');
+            const thumb = document.getElementById('scrollbarThumb');
+            
+            const deltaY = e.touches[0].clientY - startY;
+            const scrollbarHeight = scrollbar.offsetHeight;
+            const thumbHeight = thumb.offsetHeight;
+            const maxThumbTop = scrollbarHeight - thumbHeight;
+            
+            const documentHeight = document.documentElement.scrollHeight;
+            const windowHeight = window.innerHeight;
+            const maxScroll = documentHeight - windowHeight;
+            
+            const scrollAmount = (deltaY / maxThumbTop) * maxScroll;
+            window.scrollTo(0, startScrollTop + scrollAmount);
+        });
+
+        document.addEventListener('touchend', function() {
+            isDragging = false;
+        });
+
+        // Initialize on page load
+        initScrollbar();
+    </script>
+</body>
+</html>
